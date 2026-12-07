@@ -18,6 +18,12 @@ final class StroopModel: ObservableObject {
     @Published private(set) var screen: Screen = .intro
     @Published private(set) var engine: SessionEngine?
     @Published private(set) var summary: SessionSummary?
+    /// Stated tests (Welch t on RT, two-proportion z on errors) for this run.
+    @Published private(set) var comparisons: [Comparison] = []
+    /// This participant's sessions from the across-session log, including this run.
+    @Published private(set) var history: [HistoryPoint] = []
+    /// Entered on the intro screen; kept in memory only (and in the saved CSVs).
+    @Published var participant = Participant()
     @Published private(set) var savedPaths: [String] = []
     @Published private(set) var saveError: String?
 
@@ -51,6 +57,7 @@ final class StroopModel: ObservableObject {
     // MARK: Session flow
 
     func startSession() {
+        guard participant.validationError == nil else { screen = .intro; return }
         let fmt = DateFormatter()
         fmt.locale = Locale(identifier: "en_US_POSIX")
         fmt.dateFormat = "yyyyMMdd-HHmmss"
@@ -60,6 +67,8 @@ final class StroopModel: ObservableObject {
         engine = SessionEngine(sessionId: id, trials: TrialGenerator.session(seed: UInt64.random(in: 0...UInt64.max)),
                                startDate: start)
         summary = nil
+        comparisons = []
+        history = []
         savedPaths = []
         saveError = nil
         screen = .running
@@ -111,16 +120,27 @@ final class StroopModel: ObservableObject {
         guard let engine else { return }
         let s = Scoring.summarize(engine.records, sessionId: engine.sessionId, startedAt: engine.startDate)
         summary = s
+        comparisons = Comparisons.compute(engine.records)
+        let store = DataStore(directory: dataDirectory)
         do {
-            let urls = try DataStore(directory: dataDirectory).save(records: engine.records, summary: s)
-            savedPaths = [urls.trials.path, urls.summary.path]
+            let saved = try store.save(records: engine.records, summary: s, participant: participant,
+                                       comparisons: comparisons)
+            savedPaths = saved.all.map(\.path)
         } catch {
             saveError = error.localizedDescription
         }
+        history = SessionHistory.load(from: store.sessionsURL, participant: participant)
         screen = .results
     }
 
     func abort() {
+        _ = nextToken()
+        engine = nil
+        screen = .intro
+    }
+
+    /// Back to the intro form (to change participant details).
+    func editParticipant() {
         _ = nextToken()
         engine = nil
         screen = .intro
@@ -139,7 +159,9 @@ final class StroopModel: ObservableObject {
         if command { return false }
         guard let c = chars.first else { return false }
         switch screen {
-        case .intro, .results:
+        case .intro:
+            return false // let the form's text fields receive typing; Return uses the default button
+        case .results:
             if c == " " || c == "\r" { startSession(); return true }
             return false
         case .running:

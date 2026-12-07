@@ -1,5 +1,8 @@
 .build/
 .swiftpm/
 .commsdeck-notes/
-data/*.csv
+# Participant and trial data: never commit.
+data/*
+!data/.gitkeep
+*.csv
 .DS_Store

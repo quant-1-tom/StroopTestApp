@@ -19,6 +19,45 @@ public struct SessionSummary: Equatable, Sendable {
     public var accuracyNeutral: Double?
     /// Incongruent minus congruent mean RT.
     public var interferenceMs: Double?
+    /// Wrong answers (excluding timeouts) per condition.
+    public var errorsCongruent: Int = 0
+    public var errorsIncongruent: Int = 0
+    public var errorsNeutral: Int = 0
+    public var timeoutsCongruent: Int = 0
+    public var timeoutsIncongruent: Int = 0
+    public var timeoutsNeutral: Int = 0
+
+    public func meanRt(_ c: Condition) -> Double? {
+        switch c {
+        case .congruent: return meanRtCongruentMs
+        case .incongruent: return meanRtIncongruentMs
+        case .neutral: return meanRtNeutralMs
+        }
+    }
+
+    public func errors(_ c: Condition) -> Int {
+        switch c {
+        case .congruent: return errorsCongruent
+        case .incongruent: return errorsIncongruent
+        case .neutral: return errorsNeutral
+        }
+    }
+
+    public func timeouts(_ c: Condition) -> Int {
+        switch c {
+        case .congruent: return timeoutsCongruent
+        case .incongruent: return timeoutsIncongruent
+        case .neutral: return timeoutsNeutral
+        }
+    }
+
+    public func accuracy(_ c: Condition) -> Double? {
+        switch c {
+        case .congruent: return accuracyCongruent
+        case .incongruent: return accuracyIncongruent
+        case .neutral: return accuracyNeutral
+        }
+    }
 }
 
 public enum Scoring {
@@ -39,7 +78,9 @@ public enum Scoring {
         func cond(_ c: Condition) -> [TrialRecord] { test.filter { $0.condition == c } }
         let mc = mean(correctRTs(cond(.congruent)))
         let mi = mean(correctRTs(cond(.incongruent)))
-        return SessionSummary(
+        func errs(_ c: Condition) -> Int { cond(c).filter { !$0.correct && !$0.timedOut }.count }
+        func outs(_ c: Condition) -> Int { cond(c).filter(\.timedOut).count }
+        var s = SessionSummary(
             sessionId: sessionId,
             startedAt: startedAt,
             testTrials: test.count,
@@ -56,5 +97,12 @@ public enum Scoring {
             accuracyNeutral: accuracy(cond(.neutral)),
             interferenceMs: (mi != nil && mc != nil) ? mi! - mc! : nil
         )
+        s.errorsCongruent = errs(.congruent)
+        s.errorsIncongruent = errs(.incongruent)
+        s.errorsNeutral = errs(.neutral)
+        s.timeoutsCongruent = outs(.congruent)
+        s.timeoutsIncongruent = outs(.incongruent)
+        s.timeoutsNeutral = outs(.neutral)
+        return s
     }
 }

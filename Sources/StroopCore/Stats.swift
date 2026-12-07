@@ -106,13 +106,45 @@ public struct Comparison: Equatable, Sendable {
     /// a − b (ms for RT, proportion for errors).
     public var difference: Double?
     public var test: Stats.Result?
+    /// True only when the stated test ran and its two-tailed p is below `Stats.alpha`.
+    /// With no test (too few trials, zero variance) this is always false.
     public var significant: Bool { test?.significant ?? false }
 
     public var label: String { "\(measure.rawValue): \(a.rawValue) vs \(b.rawValue)" }
+
+    /// The test used for this measure, as stated on screen and in the performance file.
+    public var testName: String {
+        switch measure {
+        case .rt: return "Welch t-test, two-tailed"
+        case .errors: return "Two-proportion z-test, two-tailed"
+        }
+    }
+
+    /// Short machine name for CSV.
+    public var testCode: String {
+        switch measure {
+        case .rt: return "welch_t"
+        case .errors: return "two_proportion_z"
+        }
+    }
+
+    /// CSV column prefix, e.g. `rt_incongruent_vs_congruent`.
+    public var key: String {
+        "\(measure == .rt ? "rt" : "errors")_\(a.rawValue)_vs_\(b.rawValue)"
+    }
+
+    /// One-line result, e.g. "t(41.2) = 3.10, p = 0.003 — significant at α = 0.05".
+    public var verdict: String {
+        guard let t = test else { return "No test (too few trials or no variance) — not significant" }
+        let stat = t.df.map { String(format: "t(%.1f) = %.2f", $0, t.statistic) }
+            ?? String(format: "z = %.2f", t.statistic)
+        let p = t.p < 0.001 ? "p < 0.001" : String(format: "p = %.3f", t.p)
+        return "\(stat), \(p) — " + (t.significant ? "significant at α = \(Stats.alpha)" : "not significant")
+    }
 }
 
 public enum Comparisons {
-    static let pairs: [(Condition, Condition)] = [
+    public static let pairs: [(Condition, Condition)] = [
         (.incongruent, .congruent), (.incongruent, .neutral), (.neutral, .congruent),
     ]
 
@@ -124,7 +156,8 @@ public enum Comparisons {
             test.filter { $0.condition == c && $0.correct && !$0.timedOut }.compactMap(\.reactionTimeMs)
         }
         func n(_ c: Condition) -> Int { test.filter { $0.condition == c }.count }
-        func err(_ c: Condition) -> Int { test.filter { $0.condition == c && !$0.correct }.count }
+        // Errors = wrong answers, excluding timeouts (same as `SessionSummary.errors`).
+        func err(_ c: Condition) -> Int { test.filter { $0.condition == c && !$0.correct && !$0.timedOut }.count }
 
         var out: [Comparison] = []
         for (a, b) in pairs {

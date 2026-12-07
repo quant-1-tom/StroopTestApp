@@ -19,7 +19,7 @@ struct StroopApp: App {
     var body: some Scene {
         Window("Stroop Test", id: "main") {
             ContentView(model: model)
-                .frame(minWidth: 760, minHeight: 560)
+                .frame(minWidth: 900, minHeight: 720)
         }
     }
 
