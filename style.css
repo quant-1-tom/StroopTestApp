@@ -41,8 +41,6 @@ table.cols td { padding: 4px 0; border-bottom: 1px solid #eee; }
 .stage { background: var(--stage); height: 46vh; min-height: 260px; border-radius: 10px; display: flex; align-items: center; justify-content: center; position: relative; user-select: none; }
 .stim { font-size: clamp(48px, 11vw, 110px); font-weight: 800; letter-spacing: .06em; color: #fff; }
 .stim.fix { color: #ddd; font-weight: 400; }
-.feedback { position: absolute; bottom: 16px; font-size: 1.1rem; font-weight: 600; color: #fff; }
-.feedback.ok { color: #8fe39a; } .feedback.bad { color: #ff9a8f; }
 .resp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
 .rbtn { padding: 16px 6px; font-size: 1.05rem; background: #fff; touch-action: manipulation; }
 .rbtn kbd { margin-left: 6px; }
@@ -60,5 +58,8 @@ svg { width: 100%; height: auto; display: block; background: #fff; }
 svg text { font-family: system-ui, sans-serif; font-size: 12px; fill: #333; }
 #sessions-table table { border-collapse: collapse; width: 100%; font-size: .88rem; }
 #sessions-table th, #sessions-table td { padding: 5px 8px; border-bottom: 1px solid #eee; text-align: left; }
+.lead { font-size: 1.2rem; margin: 0 0 8px; }
+.keyline { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 16px; font-size: 1.05rem; }
+button.start { font-size: 1.2rem; padding: 12px 40px; margin: 14px 0 6px; }
 .about p, .about li { font-size: .95rem; }
 @media (max-width: 560px) { .resp { grid-template-columns: repeat(2, 1fr); } }

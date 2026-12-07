@@ -11,7 +11,7 @@
   const CONDITIONS = ["congruent", "incongruent", "neutral"];
   const COND_COLOR = { congruent: "#3a7d44", incongruent: "#c0392b", neutral: "#7f8c8d" };
   const LENGTHS = { standard: { practicePerCell: 1, testPerCell: 8 }, short: { practicePerCell: 0.5, testPerCell: 2 } };
-  const FIXATION_MS = 500, TIMEOUT_MS = 4000, ITI_MS = 400, FEEDBACK_MS = 700;
+  const FIXATION_MS = 500, TIMEOUT_MS = 4000, ITI_MS = 400;
   const FAST_MS = 200, MIN_KEPT = 10, ALPHA = 0.05;
   const STORE_KEY = "stroopweb.v1.sessions";
   const PROFILE_KEY = "stroopweb.v1.lastProfile";
@@ -202,9 +202,8 @@
   let lastSession = null;
 
   function show(id) {
-    ["screen-start", "screen-instructions", "screen-task", "screen-between", "screen-results"].forEach((s) => { $(s).hidden = s !== id; });
-    const inTask = id === "screen-task";
-    $("sessions").hidden = inTask; $("about").hidden = inTask;
+    ["screen-start", "screen-task", "screen-between", "screen-results"].forEach((s) => { $(s).hidden = s !== id; });
+    $("sessions").hidden = id !== "screen-results";
     window.scrollTo(0, 0);
   }
 
@@ -236,19 +235,19 @@
     run = {
       id: newId(), profile, length, startedAt: new Date().toISOString(), t0: performance.now(),
       practice: makeBlock("practice", L.practicePerCell), test: makeBlock("test", L.testPerCell),
-      trials: [], phase: "instructions",
+      trials: [], phase: "practice",
     };
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ profile, length })); } catch (e) { /* ignore */ }
-    show("screen-instructions");
+    startBlock("practice");
   }
 
   function startBlock(name) {
     run.phase = name;
     run.queue = run[name].slice();
     run.blockTotal = run.queue.length;
-    $("task-block").textContent = name === "practice" ? "Practice (with feedback)" : "Test";
+    $("task-block").textContent = name === "practice" ? "Practice" : "Test";
     show("screen-task");
-    $("stim").textContent = ""; $("feedback").textContent = "";
+    $("stim").textContent = "";
     setTimeout(nextTrial, 600);
   }
 
@@ -257,8 +256,7 @@
     const spec = run.queue.shift();
     if (!spec) return endBlock();
     $("task-progress").textContent = `${spec.trial} / ${run.blockTotal}`;
-    const stim = $("stim"), fb = $("feedback");
-    fb.textContent = ""; fb.className = "feedback";
+    const stim = $("stim");
     stim.className = "stim fix"; stim.textContent = "+"; stim.style.color = "";
     stim.removeAttribute("data-ink"); stim.removeAttribute("data-condition");
     current = { spec, accepting: false, onset: null, done: false, timer: null };
@@ -300,25 +298,15 @@
       response: colour, method, correct, error, timeout, rt_ms: rt, fast, kept, exclusion,
       onset_ms: onset - run.t0, timestamp: new Date().toISOString(),
     });
-    const stim = $("stim"), fb = $("feedback");
+    const stim = $("stim");
     stim.textContent = ""; stim.removeAttribute("data-ink");
-    if (s.block === "practice") {
-      if (timeout) { fb.textContent = "Too slow"; fb.className = "feedback bad"; }
-      else if (correct) { fb.textContent = fast ? "Correct, but too fast to count" : `Correct (${Math.round(rt)} ms)`; fb.className = "feedback ok"; }
-      else { fb.textContent = `Wrong: the ink was ${s.ink}`; fb.className = "feedback bad"; }
-      setTimeout(() => { fb.textContent = ""; setTimeout(nextTrial, ITI_MS); }, FEEDBACK_MS);
-    } else {
-      setTimeout(nextTrial, ITI_MS);
-    }
+    // Same for practice and test: no right/wrong message, straight on to the next trial after the usual blank.
+    setTimeout(nextTrial, ITI_MS);
   }
 
   function endBlock() {
     current = null;
     if (run.phase === "practice") {
-      const pr = run.trials.filter((t) => t.block === "practice");
-      const c = pr.filter((t) => t.correct).length;
-      $("practice-summary").textContent = `You got ${c} of ${pr.length} practice trials right.` +
-        (c < pr.length * 0.7 ? " Take your time: answer the INK colour, not the word." : "");
       run.phase = "between";
       show("screen-between");
     } else {
@@ -355,7 +343,6 @@
     if (e.key === "Escape" && run) { e.preventDefault(); abortRun(); return; }
     if (!run) return;
     if ((e.key === " " || e.key === "Enter") && !e.repeat) {
-      if (!$("screen-instructions").hidden) { e.preventDefault(); startBlock("practice"); return; }
       if (!$("screen-between").hidden) { e.preventDefault(); startBlock("test"); return; }
     }
     if (e.repeat || $("screen-task").hidden) return;
@@ -555,7 +542,6 @@
     $("form-error").hidden = true;
     startRun(r.profile, r.length);
   });
-  $("btn-start-practice").addEventListener("click", () => startBlock("practice"));
   $("btn-start-test").addEventListener("click", () => startBlock("test"));
   $("btn-again").addEventListener("click", () => { show("screen-start"); $("f-name").focus(); });
   function exportRun(s) {

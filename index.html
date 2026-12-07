@@ -10,13 +10,13 @@
 <body>
 <header class="top">
   <h1>Stroop Test</h1>
-  <p class="sub">Name the <strong>ink colour</strong>, ignore the word. Runs entirely in this browser.</p>
 </header>
 
 <main>
   <!-- START -->
   <section id="screen-start" class="screen card">
-    <h2>Before you start</h2>
+    <p class="lead">Name the <strong>ink colour</strong>, not the word. Answer as fast as you can.</p>
+    <p class="keyline"><span><span class="sw" style="background:var(--red)"></span><kbd>R</kbd> red</span><span><span class="sw" style="background:var(--green)"></span><kbd>G</kbd> green</span><span><span class="sw" style="background:var(--blue)"></span><kbd>B</kbd> blue</span><span><span class="sw" style="background:var(--yellow)"></span><kbd>Y</kbd> yellow</span></p>
     <form id="start-form" autocomplete="off" novalidate>
       <div class="grid">
         <label>Name or participant code
@@ -65,23 +65,9 @@
         </label>
       </div>
       <p id="form-error" class="error" role="alert" hidden></p>
-      <p class="small">Your answers and results are saved only in this browser (localStorage) and in the files you download. Nothing is sent to a server.</p>
-      <button type="submit" class="primary">Continue to instructions</button>
+      <button id="btn-start" type="submit" class="primary start">Start</button>
+      <p class="small">A short practice comes first, then the test. Data stay in this browser. <a href="methods.html">How it works</a></p>
     </form>
-  </section>
-
-  <!-- INSTRUCTIONS -->
-  <section id="screen-instructions" class="screen card" hidden>
-    <h2>Instructions</h2>
-    <p>A word will appear in coloured ink. <strong>Respond to the colour of the ink, not the word.</strong></p>
-    <p>Example: <span class="ex" style="color:var(--blue)">RED</span> → answer <strong>blue</strong>. <span class="ex" style="color:var(--yellow)">XXXX</span> → answer <strong>yellow</strong>.</p>
-    <table class="keys">
-      <tr><th>Ink</th><td><span class="sw" style="background:var(--red)"></span> red</td><td><span class="sw" style="background:var(--green)"></span> green</td><td><span class="sw" style="background:var(--blue)"></span> blue</td><td><span class="sw" style="background:var(--yellow)"></span> yellow</td></tr>
-      <tr><th>Key</th><td><kbd>R</kbd></td><td><kbd>G</kbd></td><td><kbd>B</kbd></td><td><kbd>Y</kbd></td></tr>
-    </table>
-    <p>Or tap the buttons under the word. Answer as fast as you can while staying accurate. Each word stays up until you answer or for 4 seconds.</p>
-    <p>You start with a short <strong>practice</strong> block with feedback, then the <strong>test</strong> block without feedback. Press <kbd>Esc</kbd> to abandon a run (it will not be saved).</p>
-    <button id="btn-start-practice" class="primary">Start practice (or press Space)</button>
   </section>
 
   <!-- TASK -->
@@ -89,7 +75,6 @@
     <div class="taskbar"><span id="task-block">Practice</span><span id="task-progress">0 / 0</span></div>
     <div id="stage" class="stage" aria-live="off">
       <div id="stim" class="stim"></div>
-      <div id="feedback" class="feedback"></div>
     </div>
     <div class="resp">
       <button type="button" class="rbtn" data-resp="red"><span class="sw" style="background:var(--red)"></span>red <kbd>R</kbd></button>
@@ -102,8 +87,7 @@
   <!-- BETWEEN BLOCKS -->
   <section id="screen-between" class="screen card" hidden>
     <h2>Practice done</h2>
-    <p id="practice-summary"></p>
-    <p>The test block has no feedback. Remember: <strong>name the ink colour</strong>.</p>
+    <p>Now the test. Same task: <strong>name the ink colour</strong>.</p>
     <button id="btn-start-test" class="primary">Start test (or press Space)</button>
   </section>
 
@@ -127,81 +111,15 @@
   </section>
 
   <!-- STORED SESSIONS -->
-  <section id="sessions" class="card">
+  <section id="sessions" class="card" hidden>
     <h2>Sessions saved in this browser</h2>
     <p class="small">Stored in localStorage for this site in this browser only. Clearing browser data removes them.</p>
     <div id="sessions-table"></div>
     <button id="btn-clear" type="button" class="danger">Delete all saved sessions</button>
   </section>
 
-  <!-- EXPLANATION -->
-  <section id="about" class="card about">
-    <h2>About the task</h2>
-    <p>In the Stroop task (Stroop, 1935) you name the ink colour of a word while ignoring what the word says. Reading is automatic, so when the word names a <em>different</em> colour it competes with the ink and slows you down. The slowdown is the <strong>Stroop interference effect</strong>.</p>
-    <ul>
-      <li><strong>Congruent</strong>: word and ink match (<span style="color:var(--red)">RED</span> in red).</li>
-      <li><strong>Incongruent</strong>: word names another colour (<span style="color:var(--green)">BLUE</span> in green).</li>
-      <li><strong>Neutral</strong>: no colour word (<span style="color:var(--blue)">XXXX</span> in blue). A baseline for ink naming without word conflict.</li>
-    </ul>
-    <p><strong>Design.</strong> Inks: red, green, blue, yellow. Each block is balanced: every ink appears equally often in every condition, and on incongruent trials each colour word is used as a distractor about equally often. Order is shuffled fresh for each block. Standard run: practice 12 trials (1 per ink × condition) with feedback, then test 96 trials (8 per ink × condition, so 32 per condition) without feedback. Each trial: fixation “+” 500 ms, word until response or 4000 ms, then a 400 ms blank (practice adds 700 ms feedback).</p>
-    <p><strong>Timing.</strong> Reaction time (RT) is the raw time in milliseconds from stimulus onset (the first display frame showing the word, from <code>requestAnimationFrame</code>) to the key press or button press (event time stamp). Browser timing is good to a few milliseconds but depends on the device and screen refresh rate.</p>
-
-    <h3>Scoring rules</h3>
-    <ul>
-      <li>Answer = ink colour → <em>correct</em>. Any other colour → <em>error</em> (wrong ink).</li>
-      <li>No answer within 4000 ms → <em>timeout</em> (not an error; counted separately; RT left blank).</li>
-      <li>RT under 200 ms → flagged <em>fast</em> (anticipation). It stays in the file but is not kept for RT means.</li>
-      <li><em>Kept</em> trials (used for RT means and the t-test): test block, correct, not timeout, not fast. Practice trials are saved but never scored.</li>
-    </ul>
-
-    <h3>Trial file columns</h3>
-    <table class="cols">
-      <tr><th>session_id</th><td>Unique id of the run (also in the file name).</td></tr>
-      <tr><th>participant</th><td>Name or code typed on the start screen.</td></tr>
-      <tr><th>block</th><td><code>practice</code> or <code>test</code>.</td></tr>
-      <tr><th>trial</th><td>Trial number within the block (1…n), in presentation order.</td></tr>
-      <tr><th>word</th><td>Word shown (RED, GREEN, BLUE, YELLOW or XXXX).</td></tr>
-      <tr><th>ink</th><td>Ink colour, i.e. the correct answer.</td></tr>
-      <tr><th>condition</th><td>congruent, incongruent or neutral.</td></tr>
-      <tr><th>response</th><td>Colour answered; blank on timeout.</td></tr>
-      <tr><th>response_method</th><td><code>key</code>, <code>button</code> or <code>none</code> (timeout).</td></tr>
-      <tr><th>correct</th><td>1 if response = ink, else 0.</td></tr>
-      <tr><th>error</th><td>1 if a wrong ink was answered, else 0.</td></tr>
-      <tr><th>timeout</th><td>1 if no answer within 4000 ms.</td></tr>
-      <tr><th>rt_ms</th><td>Raw RT in ms (onset → response), 1 decimal. Blank on timeout. Never trimmed.</td></tr>
-      <tr><th>fast</th><td>1 if rt_ms &lt; 200.</td></tr>
-      <tr><th>kept</th><td>1 if used for RT analysis (test, correct, not timeout, not fast).</td></tr>
-      <tr><th>exclusion</th><td>Why not kept: practice, timeout, error, fast (blank if kept).</td></tr>
-      <tr><th>onset_ms</th><td>Stimulus onset in ms since the run started.</td></tr>
-      <tr><th>timestamp</th><td>Wall-clock time of the response or timeout (ISO 8601, UTC).</td></tr>
-    </table>
-
-    <h3>Performance file columns</h3>
-    <p>One row per condition, one <code>all</code> row for the whole test block and one <code>paired_t_incongruent_minus_congruent</code> row. Every row repeats the session and start-screen details (participant, age, english_first_language, handedness, sleep_hours, caffeine, colour_vision, test_length, started_at, finished_at).</p>
-    <table class="cols">
-      <tr><th>n_trials / n_answered</th><td>Test trials in that condition / trials with an answer (not timeout).</td></tr>
-      <tr><th>n_kept</th><td>Trials used for RT.</td></tr>
-      <tr><th>errors, error_rate, error_ci_lo/hi</th><td>Wrong-ink answers, errors ÷ answered, 95% Wilson interval.</td></tr>
-      <tr><th>timeouts, fast</th><td>Counts of flagged trials.</td></tr>
-      <tr><th>mean_rt_ms, sd_rt_ms, se_rt_ms, ci95_lo/hi</th><td>Mean, SD, standard error and 95% t interval of kept RTs.</td></tr>
-      <tr><th>n_pairs, mean_diff_ms, t, df, p, alpha, verdict</th><td>Paired t-test results (test row only).</td></tr>
-    </table>
-
-    <h3>Graphs</h3>
-    <ul>
-      <li><strong>Mean RT by condition</strong>: bar height is the mean of kept RTs; the error bar is the 95% confidence interval (mean ± t<sub>.975, n−1</sub> × SE).</li>
-      <li><strong>Error rate by condition</strong>: wrong-ink answers divided by answered trials, with a 95% Wilson interval.</li>
-      <li><strong>Session trend</strong>: all sessions saved in this browser under the same name (case-insensitive), oldest first, one line per condition with 95% CI bars. A widening gap between the incongruent and congruent lines means more interference; lines falling over sessions usually mean practice.</li>
-    </ul>
-
-    <h3>The statistical test</h3>
-    <p>This is a <strong>paired (dependent-samples) t-test</strong> of incongruent minus congruent RT within one run. Pairs are matched on ink colour and order: the 1st kept congruent trial in red is paired with the 1st kept incongruent trial in red, the 2nd with the 2nd, and so on for each ink, so each pair shares the ink and comes from a similar part of the block. Unpaired leftovers are dropped from the test only. With d = incongruent − congruent for each pair: t = mean(d) / (SD(d) / √n), df = n − 1, and p is two-tailed from the Student t distribution (computed with the regularised incomplete beta function, no lookup table). Alpha = 0.05.</p>
-    <p>The result is labelled <strong>significant</strong> only when p &lt; 0.05 <em>and</em> there are at least 10 kept congruent and 10 kept incongruent trials. Otherwise it says “not significant” or “not enough kept trials”. If the test cannot be computed (fewer than 2 pairs, or zero variance) no p-value is shown.</p>
-    <p>When two or more sessions share a name and each has ≥ 10 kept trials per condition, a second paired t-test across sessions (one pair = that session's incongruent and congruent mean) is shown under the trend graph.</p>
-    <p class="small">Single-person results describe that person on that day. They are not a diagnosis.</p>
-  </section>
 </main>
-<footer class="small">Stroop web test · static page, no tracking, no server · <a href="https://github.com/quant-1-tom/StroopTestApp">source repository</a></footer>
+<footer class="small"><a href="methods.html">Methods and file columns</a> · static page, no tracking, no server · <a href="https://github.com/quant-1-tom/StroopTestApp">source repository</a></footer>
 <script src="stats.js"></script>
 <script src="app.js"></script>
 </body>
