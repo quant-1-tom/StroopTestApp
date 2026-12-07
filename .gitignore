@@ -1,0 +1,5 @@
+.build/
+.swiftpm/
+.commsdeck-notes/
+data/*.csv
+.DS_Store
