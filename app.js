@@ -338,9 +338,8 @@
     renderResults(s);
     show("screen-results");
     renderSessions();
-    $("dl-status").textContent = saved ? "Saved in this browser. Downloading both files…" : "Not saved in browser storage.";
-    downloadTrials(s);
-    setTimeout(() => { downloadPerf(s); $("dl-status").textContent = (saved ? "Saved in this browser. " : "") + "Both files downloaded (use the buttons if your browser blocked one)."; }, 700);
+    $("dl-status").textContent = (saved ? "Saved in this browser. " : "Not saved in browser storage. ") + "Click Export to download this run's files.";
+    $("btn-export").focus();
   }
 
   function abortRun() {
@@ -559,8 +558,11 @@
   $("btn-start-practice").addEventListener("click", () => startBlock("practice"));
   $("btn-start-test").addEventListener("click", () => startBlock("test"));
   $("btn-again").addEventListener("click", () => { show("screen-start"); $("f-name").focus(); });
-  $("dl-trials").addEventListener("click", () => lastSession && downloadTrials(lastSession));
-  $("dl-perf").addEventListener("click", () => lastSession && downloadPerf(lastSession));
+  function exportRun(s) {
+    downloadTrials(s);
+    setTimeout(() => { downloadPerf(s); $("dl-status").textContent = "Exported " + trialsFile(s) + " and " + perfFile(s) + ". If one is missing, allow multiple downloads for this site and click Export again."; }, 400);
+  }
+  $("btn-export").addEventListener("click", () => lastSession && exportRun(lastSession));
   $("btn-clear").addEventListener("click", () => {
     if (!confirm("Delete ALL saved Stroop sessions from this browser? Download anything you need first.")) return;
     try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(PROFILE_KEY); } catch (e) { /* ignore */ }
